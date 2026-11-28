@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16110e">
+<title>Calculadora de Churrasco</title>
+<style>
+  :root {
+    --bg: #fbf5ef;
+    --surface: #ffffff;
+    --surface-2: #f4ebe2;
+    --text: #2a1d15;
+    --muted: #7a6656;
+    --border: #eadbcc;
+    --accent: #e8590c;
+    --accent-2: #f08c00;
+    --accent-soft: rgba(232, 89, 12, .12);
+    --on-accent: #ffffff;
+    --ok: #2b8a3e;
+    --shadow: 0 2px 10px rgba(80, 40, 10, .08);
+    --header-bg: linear-gradient(135deg, #e8590c 0%, #f08c00 100%);
+    --header-text: #ffffff;
+  }
+  :root[data-theme="dark"] {
+    --bg: #15100d;
+    --surface: #211915;
+    --surface-2: #2d231d;
+    --text: #f7ede5;
+    --muted: #b39d8c;
+    --border: #3b2d25;
+    --accent: #ff6b1a;
+    --accent-2: #ffa94d;
+    --accent-soft: rgba(255, 107, 26, .16);
+    --on-accent: #1a0f08;
+    --ok: #69db7c;
+    --shadow: 0 2px 14px rgba(0, 0, 0, .35);
+    --header-bg: radial-gradient(120% 140% at 0% 0%, #5a1d05 0%, #2a120a 55%, #15100d 100%);
+    --header-text: #ffe8d6;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  header {
+    background: var(--header-bg);
+    color: var(--header-text);
+    padding: 18px 0 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: "";
+    position: absolute; inset: auto -20% -60px -20%;
+    height: 90px;
+    background: radial-gradient(closest-side, rgba(255,120,30,.45), transparent);
+    pointer-events: none;
+  }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 1.45rem; line-height: 1.15; letter-spacing: -.01em; }
+  h1 small { display: block; font-size: .8rem; font-weight: 500; opacity: .8; margin-top: 2px; }
+  .icon-btn {
+    min-width: 48px; height: 48px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.12);
+    color: var(--header-text);
+    font-size: 1.3rem;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    margin-top: 14px; padding: 5px;
+    background: rgba(0,0,0,.18); border-radius: 16px;
+    position: relative; z-index: 1;
+  }
+  .tab {
+    min-height: 46px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--header-text);
+    font-weight: 600; font-size: 1rem; opacity: .85;
+  }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--text); opacity: 1; box-shadow: var(--shadow); }
+
+  /* Summary */
+  .summary {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 8px 6px; text-align: center;
+  }
+  .stat .v { font-size: 1.35rem; font-weight: 800; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: .78rem; color: var(--muted); }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 16px; margin-top: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+  .card h2 .badge { margin-left: auto; font-size: .8rem; font-weight: 600; color: var(--muted); }
+  .hint { color: var(--muted); font-size: .85rem; margin: 8px 0 0; }
+  .section-title { margin: 26px 0 0; font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+
+  /* Counters */
+  .counter {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+    padding: 8px 0;
+  }
+  .counter + .counter { border-top: 1px dashed var(--border); }
+  .counter .lbl { font-weight: 600; font-size: 1.05rem; }
+  .counter .lbl small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button {
+    width: 52px; height: 52px; border-radius: 16px;
+    border: 0; background: var(--accent-soft); color: var(--accent);
+    font-size: 1.7rem; font-weight: 700; line-height: 1;
+  }
+  .stepper button:active { transform: scale(.94); }
+  .stepper button.plus { background: var(--accent); color: var(--on-accent); }
+  .stepper input {
+    width: 62px; height: 52px; text-align: center;
+    font-size: 1.5rem; font-weight: 800;
+    border: 1px solid var(--border); border-radius: 14px;
+    background: var(--surface-2); font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  /* Segmented */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg button {
+    min-height: 64px; border-radius: 16px;
+    border: 2px solid var(--border); background: var(--surface-2);
+    font-weight: 700; font-size: 1rem; padding: 6px 4px;
+  }
+  .seg button small { display: block; font-weight: 500; font-size: .78rem; color: var(--muted); }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .seg button[aria-pressed="true"] small { color: var(--accent); }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 46px; padding: 8px 14px; border-radius: 999px;
+    border: 2px solid var(--border); background: var(--surface-2);
+    font-weight: 600; font-size: .95rem; user-select: none; cursor: pointer;
+  }
+  .chip input:checked + span { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+  .chip input:focus-visible + span { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+  /* Switch rows */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; min-height: 52px; }
+  .switch-row + .switch-row { border-top: 1px dashed var(--border); }
+  .switch { position: relative; width: 58px; height: 34px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; z-index: 1; }
+  .switch .track { position: absolute; inset: 0; border-radius: 999px; background: var(--border); transition: background .2s; }
+  .switch .track::after {
+    content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+    border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(24px); }
+  .switch input:focus-visible + .track { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+  /* Results */
+  .res-list { list-style: none; margin: 0; padding: 0; }
+  .res-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 0; }
+  .res-item + .res-item { border-top: 1px dashed var(--border); }
+  .res-item .em { font-size: 1.5rem; text-align: center; }
+  .res-item .nm { font-weight: 600; }
+  .res-item .dt { display: block; font-size: .8rem; color: var(--muted); font-weight: 400; }
+  .res-item .qt { font-weight: 800; font-size: 1.1rem; color: var(--accent); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .price-row {
+    grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-size: .85rem; color: var(--muted);
+  }
+  .price-row label { display: flex; align-items: center; gap: 6px; }
+  .price-row input {
+    width: 100px; height: 42px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+    font-size: 1rem; font-variant-numeric: tabular-nums;
+  }
+  .price-row .sub { margin-left: auto; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .empty { text-align: center; color: var(--muted); padding: 20px 8px; }
+  .empty .big { font-size: 2.6rem; display: block; }
+
+  .cost-card { border: 2px solid var(--accent); }
+  .cost-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cost-grid div { background: var(--surface-2); border-radius: 14px; padding: 12px; }
+  .cost-grid .l { font-size: .82rem; color: var(--muted); }
+  .cost-grid .v { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cost-grid .v.accent { color: var(--accent); }
+
+  /* Actions */
+  .actions { display: grid; gap: 10px; margin-top: 16px; }
+  .btn {
+    min-height: 56px; border-radius: 16px; border: 0;
+    font-weight: 700; font-size: 1.05rem; padding: 0 16px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); color: var(--on-accent); }
+  .btn-wa { background: #25d366; color: #0b2e17; }
+  .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+
+  /* Config */
+  .cfg-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 8px 0; }
+  .cfg-field + .cfg-field { border-top: 1px dashed var(--border); }
+  .cfg-field label { font-weight: 500; font-size: .98rem; }
+  .cfg-input { display: flex; align-items: center; gap: 6px; }
+  .cfg-input input {
+    width: 96px; height: 46px; padding: 0 10px; text-align: right;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2);
+    font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .cfg-input .u { width: 52px; font-size: .82rem; color: var(--muted); }
+
+  .hidden { display: none !important; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 140%);
+    background: var(--text); color: var(--bg);
+    padding: 12px 18px; border-radius: 14px; font-weight: 600;
+    box-shadow: 0 6px 24px rgba(0,0,0,.3);
+    transition: transform .25s ease; z-index: 20; max-width: calc(100% - 32px); text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+
+  footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 28px; }
+
+  @media (min-width: 560px) {
+    .actions { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="head-row">
+      <h1>🔥 Calculadora de Churrasco<small>Quanto comprar, sem faltar nem sobrar</small></h1>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar modo claro/escuro">🌙</button>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-calc" aria-selected="true" data-tab="calc">🥩 Calculadora</button>
+      <button class="tab" role="tab" id="tab-cfg" aria-selected="false" data-tab="cfg">⚙️ Configurações</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ CALCULADORA ============ -->
+<main id="view-calc">
+  <div class="summary">
+    <div class="wrap">
+      <div class="stats">
+        <div class="stat"><div class="v" id="sumPessoas">0</div><div class="l">👥 pessoas</div></div>
+        <div class="stat"><div class="v" id="sumCarne">0 kg</div><div class="l">🥩 de carne</div></div>
+        <div class="stat"><div class="v" id="sumBebida">0 L</div><div class="l">🍺 de bebidas</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="card">
+      <h2>👥 Convidados</h2>
+      <div class="counter">
+        <div class="lbl">👨 Homens</div>
+        <div class="stepper">
+          <button type="button" data-key="h" data-step="-1" aria-label="Menos homens">−</button>
+          <input type="number" inputmode="numeric" min="0" id="in-h" data-count="h" aria-label="Homens">
+          <button type="button" class="plus" data-key="h" data-step="1" aria-label="Mais homens">+</button>
+        </div>
+      </div>
+      <div class="counter">
+        <div class="lbl">👩 Mulheres</div>
+        <div class="stepper">
+          <button type="button" data-key="m" data-step="-1" aria-label="Menos mulheres">−</button>
+          <input type="number" inputmode="numeric" min="0" id="in-m" data-count="m" aria-label="Mulheres">
+          <button type="button" class="plus" data-key="m" data-step="1" aria-label="Mais mulheres">+</button>
+        </div>
+      </div>
+      <div class="counter">
+        <div class="lbl">🧒 Crianças</div>
+        <div class="stepper">
+          <button type="button" data-key="c" data-step="-1" aria-label="Menos crianças">−</button>
+          <input type="number" inputmode="numeric" min="0" id="in-c" data-count="c" aria-label="Crianças">
+          <button type="button" class="plus" data-key="c" data-step="1" aria-label="Mais crianças">+</button>
+        </div>
+      </div>
+      <div class="counter">
+        <div class="lbl">🚫🍺 Adultos que não bebem<small>Opcional · bebem refrigerante no lugar</small></div>
+        <div class="stepper">
+          <button type="button" data-key="nb" data-step="-1" aria-label="Menos adultos que não bebem">−</button>
+          <input type="number" inputmode="numeric" min="0" id="in-nb" data-count="nb" aria-label="Adultos que não bebem álcool">
+          <button type="button" class="plus" data-key="nb" data-step="1" aria-label="Mais adultos que não bebem">+</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>😋 Perfil de fome</h2>
+      <div class="seg" id="fomeSeg">
+        <button type="button" data-fome="leve">🥗 Leve<small id="fomeLeveLbl">−20%</small></button>
+        <button type="button" data-fome="normal">🍽️ Normal<small>padrão</small></button>
+        <button type="button" data-fome="comilao">🤤 Comilão<small id="fomeComilaoLbl">+25%</small></button>
+      </div>
+      <p class="hint">Afeta carnes e acompanhamentos. Bebidas não mudam.</p>
+    </section>
+
+    <section class="card">
+      <h2>🥩 Carnes</h2>
+      <div class="chips" id="chips-carnes"></div>
+      <p class="hint">A carne total é dividida igualmente entre as carnes marcadas (linguiça e frango entram nessa conta). Pão de alho e queijo coalho são calculados à parte.</p>
+    </section>
+
+    <section class="card">
+      <h2>🍺 Bebidas</h2>
+      <div class="chips" id="chips-bebidas"></div>
+    </section>
+
+    <section class="card">
+      <h2>🍚 Acompanhamentos</h2>
+      <div class="chips" id="chips-acomp"></div>
+    </section>
+
+    <section class="card">
+      <h2>💰 Divisão de custos</h2>
+      <div class="switch-row">
+        <span>Informar preços dos itens</span>
+        <label class="switch"><input type="checkbox" id="showPrices" aria-label="Informar preços dos itens"><span class="track"></span></label>
+      </div>
+      <div class="switch-row">
+        <span>Crianças não pagam</span>
+        <label class="switch"><input type="checkbox" id="kidsFree" aria-label="Crianças não pagam"><span class="track"></span></label>
+      </div>
+    </section>
+
+    <h2 class="section-title">🛒 Lista de compras</h2>
+    <div id="results"></div>
+
+    <section class="card cost-card hidden" id="costCard">
+      <h2>💰 Custo</h2>
+      <div class="cost-grid">
+        <div><div class="l">Total</div><div class="v" id="costTotal">R$ 0,00</div></div>
+        <div><div class="l" id="costPerLbl">Por pessoa</div><div class="v accent" id="costPer">—</div></div>
+      </div>
+      <p class="hint" id="costHint"></p>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="copyBtn">📋 Copiar lista de compras</button>
+      <button type="button" class="btn btn-wa" id="waBtn">💬 Compartilhar no WhatsApp</button>
+    </div>
+
+    <footer>Quantidades são estimativas. Ajuste nas ⚙️ Configurações.</footer>
+  </div>
+</main>
+
+<!-- ============ CONFIGURAÇÕES ============ -->
+<main id="view-cfg" class="hidden">
+  <div class="wrap">
+    <p class="hint" style="margin-top:16px">Quantidades por pessoa usadas no cálculo. As alterações são salvas automaticamente neste aparelho.</p>
+    <div id="cfgForm"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="resetCfg">↺ Restaurar padrões</button>
+      <button type="button" class="btn btn-ghost" id="backCalc">← Voltar à calculadora</button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- Dados ---------------- */
+  const MEATS = [
+    { id: "picanha",   name: "Picanha",            emoji: "🥩" },
+    { id: "alcatra",   name: "Alcatra",            emoji: "🥩" },
+    { id: "fraldinha", name: "Fraldinha",          emoji: "🥩" },
+    { id: "costela",   name: "Costela",            emoji: "🍖" },
+    { id: "linguica",  name: "Linguiça",           emoji: "🌭" },
+    { id: "frango",    name: "Frango (coxa/asa)",  emoji: "🍗" },
+    { id: "coracao",   name: "Coração de frango",  emoji: "❤️" }
+  ];
+  const CARNE_EXTRAS = [
+    { id: "paoalho", name: "Pão de alho",   emoji: "🧄" },
+    { id: "queijo",  name: "Queijo coalho", emoji: "🧀" }
+  ];
+  const DRINKS = [
+    { id: "cerveja", name: "Cerveja",      emoji: "🍺" },
+    { id: "refri",   name: "Refrigerante", emoji: "🥤" },
+    { id: "agua",    name: "Água",         emoji: "💧" },
+    { id: "suco",    name: "Suco",         emoji: "🧃" }
+  ];
+  const SIDES = [
+    { id: "arroz",     name: "Arroz",       emoji: "🍚" },
+    { id: "farofa",    name: "Farofa",      emoji: "🥣" },
+    { id: "vinagrete", name: "Vinagrete",   emoji: "🍅" },
+    { id: "pao",       name: "Pão francês", emoji: "🥖" },
+    { id: "maionese",  name: "Maionese",    emoji: "🥗" }
+  ];
+
+  const CATS = [
+    { id: "carnes",        name: "Carnes",          emoji: "🥩" },
+    { id: "bebidas",       name: "Bebidas",         emoji: "🍺" },
+    { id: "acomp",         name: "Acompanhamentos", emoji: "🍚" },
+    { id: "churrasqueira", name: "Churrasqueira",   emoji: "🔥" },
+    { id: "descart",       name: "Descartáveis",    emoji: "🧻" }
+  ];
+
+  const DEFAULT_CFG = {
+    carneH: 450, carneM: 350, carneC: 200,
+    paoAlhoH: 2, paoAlhoM: 1, paoAlhoC: 1,
+    queijo: 1,
+    cervejaH: 1800, cervejaM: 1200, lataMl: 350,
+    refriNaoBebe: 600, refriBebe: 300, garrafaRefriMl: 2000,
+    agua: 500, garrafaAguaMl: 1500,
+    suco: 300, caixaSucoMl: 1000,
+    arrozA: 60, arrozC: 40, pacoteArrozG: 1000,
+    farofa: 50, pacoteFarofaG: 500,
+    vinagrete: 80,
+    pao: 1,
+    maionese: 80,
+    carvao: 1, sacoCarvaoKg: 5,
+    sal: 100, pacoteSalG: 1000,
+    gelo: 1, sacoGeloKg: 5,
+    copos: 2, coposPacote: 50,
+    pratos: 1, pratosPacote: 10,
+    guardanapoCada: 10,
+    fomeLeve: -20, fomeComilao: 25
+  };
+
+  const CFG_SCHEMA = [
+    { group: "🥩 Carnes", fields: [
+      ["carneH", "Carne por homem", "g"],
+      ["carneM", "Carne por mulher", "g"],
+      ["carneC", "Carne por criança", "g"],
+      ["paoAlhoH", "Pão de alho por homem", "un"],
+      ["paoAlhoM", "Pão de alho por mulher", "un"],
+      ["paoAlhoC", "Pão de alho por criança", "un"],
+      ["queijo", "Queijo coalho por adulto", "espeto"]
+    ]},
+    { group: "🍺 Bebidas", fields: [
+      ["cervejaH", "Cerveja por homem (que bebe)", "ml"],
+      ["cervejaM", "Cerveja por mulher (que bebe)", "ml"],
+      ["lataMl", "Tamanho da lata", "ml"],
+      ["refriNaoBebe", "Refri p/ quem não bebe e crianças", "ml"],
+      ["refriBebe", "Refri p/ quem bebe álcool", "ml"],
+      ["garrafaRefriMl", "Garrafa de refrigerante", "ml"],
+      ["agua", "Água por pessoa", "ml"],
+      ["garrafaAguaMl", "Garrafa de água", "ml"],
+      ["suco", "Suco por pessoa", "ml"],
+      ["caixaSucoMl", "Caixa de suco", "ml"]
+    ]},
+    { group: "🍚 Acompanhamentos", fields: [
+      ["arrozA", "Arroz cru por adulto", "g"],
+      ["arrozC", "Arroz cru por criança", "g"],
+      ["pacoteArrozG", "Pacote de arroz", "g"],
+      ["farofa", "Farofa por pessoa", "g"],
+      ["pacoteFarofaG", "Pacote de farofa", "g"],
+      ["vinagrete", "Vinagrete por pessoa", "g"],
+      ["pao", "Pão francês por pessoa", "un"],
+      ["maionese", "Maionese por pessoa", "g"]
+    ]},
+    { group: "🔥 Churrasqueira", fields: [
+      ["carvao", "Carvão por kg de carne", "kg"],
+      ["sacoCarvaoKg", "Saco de carvão", "kg"],
+      ["sal", "Sal grosso a cada 2 kg de carne", "g"],
+      ["pacoteSalG", "Pacote de sal grosso", "g"],
+      ["gelo", "Gelo a cada 2 pessoas", "kg"],
+      ["sacoGeloKg", "Saco de gelo", "kg"]
+    ]},
+    { group: "🧻 Descartáveis", fields: [
+      ["copos", "Copos por pessoa", "un"],
+      ["coposPacote", "Copos por pacote", "un"],
+      ["pratos", "Pratos por pessoa", "un"],
+      ["pratosPacote", "Pratos por pacote", "un"],
+      ["guardanapoCada", "1 pacote de guardanapo a cada", "pessoas"]
+    ]},
+    { group: "😋 Perfil de fome", fields: [
+      ["fomeLeve", "Ajuste do perfil Leve", "%"],
+      ["fomeComilao", "Ajuste do perfil Comilão", "%"]
+    ]}
+  ];
+  // Campos que são tamanhos de embalagem/divisores (nunca podem ser 0)
+  const POSITIVE_ONLY = ["lataMl", "garrafaRefriMl", "garrafaAguaMl", "caixaSucoMl", "pacoteArrozG",
+    "pacoteFarofaG", "sacoCarvaoKg", "pacoteSalG", "sacoGeloKg", "coposPacote", "pratosPacote", "guardanapoCada"];
+
+  const DEFAULT_STATE = {
+    h: 4, m: 4, c: 2, nb: 0,
+    fome: "normal",
+    sel: ["picanha", "alcatra", "linguica", "frango", "paoalho", "queijo",
+          "cerveja", "refri", "agua", "arroz", "farofa", "vinagrete", "pao"],
+    prices: {},
+    showPrices: false,
+    kidsFree: true
+  };
+
+  /* ---------------- Armazenamento ---------------- */
+  const LS = {
+    get(k, fallback) {
+      try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+    },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem storage */ } }
+  };
+
+  let cfg = Object.assign({}, DEFAULT_CFG, LS.get("churras.cfg", {}));
+  let state = Object.assign({}, DEFAULT_STATE, LS.get("churras.state", {}));
+  if (!Array.isArray(state.sel)) state.sel = DEFAULT_STATE.sel.slice();
+  if (!state.prices || typeof state.prices !== "object") state.prices = {};
+  let theme = LS.get("churras.theme", "dark");
+
+  const saveState = () => LS.set("churras.state", state);
+  const saveCfg = () => LS.set("churras.cfg", cfg);
+
+  /* ---------------- Formatação ---------------- */
+  const nf1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+  const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+  const EPS = 1e-9;
+  const ceil = (x) => Math.ceil(x - EPS);
+  const ceil1 = (x) => Math.ceil(x * 10 - EPS) / 10;           // arredonda pra cima com 1 casa
+  const ceilStep = (x, step) => Math.ceil(x / step - EPS) * step;
+
+  function fmtG(g) {
+    if (g >= 1000) return nf1.format(ceil1(g / 1000)) + " kg";
+    return nf0.format(ceil(g)) + " g";
+  }
+  function fmtMl(ml) {
+    if (ml >= 1000) return nf1.format(ceil1(ml / 1000)) + " L";
+    return nf0.format(ceil(ml)) + " ml";
+  }
+  const plural = (n, s, p) => nf0.format(n) + " " + (n === 1 ? s : p);
+  const sizeG = (g) => (g >= 1000 ? nf1.format(g / 1000) + " kg" : nf0.format(g) + " g");
+  const sizeMl = (ml) => (ml >= 1000 ? nf1.format(ml / 1000) + " L" : nf0.format(ml) + " ml");
+
+  const pk = (k) => (cfg[k] > 0 ? cfg[k] : DEFAULT_CFG[k]);   // embalagem segura
+  const num = (k) => (Number.isFinite(cfg[k]) && cfg[k] >= 0 ? cfg[k] : DEFAULT_CFG[k]);
+
+  /* ---------------- Cálculo ---------------- */
+  function fomeFactor() {
+    if (state.fome === "leve") return Math.max(0, 1 + (Number(cfg.fomeLeve) || 0) / 100);
+    if (state.fome === "comilao") return Math.max(0, 1 + (Number(cfg.fomeComilao) || 0) / 100);
+    return 1;
+  }
+  const isSel = (id) => state.sel.includes(id);
+
+  function calc() {
+    const h = state.h, m = state.m, c = state.c;
+    const adultos = h + m;
+    const pessoas = adultos + c;
+    const naoBebem = Math.min(state.nb, adultos);
+    const bebem = adultos - naoBebem;
+    const f = fomeFactor();
+    const items = [];
+    let carneKg = 0;
+    let bebidasMl = 0;
+
+    if (pessoas === 0) return { items, pessoas, adultos, c, carneKg, bebidasL: 0 };
+
+    // ---- Carnes
+    const carneTotalG = (h * num("carneH") + m * num("carneM") + c * num("carneC")) * f;
+    const meats = MEATS.filter((x) => isSel(x.id));
+    if (meats.length && carneTotalG > 0) {
+      const each = carneTotalG / meats.length;
+      meats.forEach((x) => {
+        const kg = ceil1(each / 1000);
+        carneKg += kg;
+        items.push({ id: x.id, cat: "carnes", emoji: x.emoji, name: x.name,
+          main: nf1.format(kg) + " kg", detail: "", buy: kg, unit: "kg" });
+      });
+    }
+    if (isSel("paoalho")) {
+      const un = ceil((h * num("paoAlhoH") + m * num("paoAlhoM") + c * num("paoAlhoC")) * f);
+      if (un > 0) items.push({ id: "paoalho", cat: "carnes", emoji: "🧄", name: "Pão de alho",
+        main: plural(un, "unidade", "unidades"), detail: "", buy: un, unit: "unidade" });
+    }
+    if (isSel("queijo") && adultos > 0) {
+      const un = ceil(adultos * num("queijo") * f);
+      if (un > 0) items.push({ id: "queijo", cat: "carnes", emoji: "🧀", name: "Queijo coalho",
+        main: plural(un, "espeto", "espetos"), detail: "", buy: un, unit: "espeto" });
+    }
+
+    // ---- Bebidas
+    if (isSel("cerveja") && bebem > 0) {
+      const ml = (h * num("cervejaH") + m * num("cervejaM")) * (bebem / adultos);
+      const latas = ceil(ml / pk("lataMl"));
+      bebidasMl += ml;
+      items.push({ id: "cerveja", cat: "bebidas", emoji: "🍺", name: "Cerveja",
+        main: plural(latas, "lata", "latas"),
+        detail: fmtMl(ml) + " · latas de " + sizeMl(pk("lataMl")) + " · " + plural(bebem, "pessoa bebe", "pessoas bebem"),
+        buy: latas, unit: "lata" });
+    }
+    if (isSel("refri")) {
+      const ml = (naoBebem + c) * num("refriNaoBebe") + bebem * num("refriBebe");
+      if (ml > 0) {
+        const gar = ceil(ml / pk("garrafaRefriMl"));
+        bebidasMl += ml;
+        items.push({ id: "refri", cat: "bebidas", emoji: "🥤", name: "Refrigerante",
+          main: plural(gar, "garrafa", "garrafas"), detail: fmtMl(ml) + " · garrafas de " + sizeMl(pk("garrafaRefriMl")),
+          buy: gar, unit: "garrafa" });
+      }
+    }
+    if (isSel("agua")) {
+      const ml = pessoas * num("agua");
+      if (ml > 0) {
+        const gar = ceil(ml / pk("garrafaAguaMl"));
+        bebidasMl += ml;
+        items.push({ id: "agua", cat: "bebidas", emoji: "💧", name: "Água",
+          main: plural(gar, "garrafa", "garrafas"), detail: fmtMl(ml) + " · garrafas de " + sizeMl(pk("garrafaAguaMl")),
+          buy: gar, unit: "garrafa" });
+      }
+    }
+    if (isSel("suco")) {
+      const ml = pessoas * num("suco");
+      if (ml > 0) {
+        const cx = ceil(ml / pk("caixaSucoMl"));
+        bebidasMl += ml;
+        items.push({ id: "suco", cat: "bebidas", emoji: "🧃", name: "Suco",
+          main: plural(cx, "caixa", "caixas"), detail: fmtMl(ml) + " · caixas de " + sizeMl(pk("caixaSucoMl")),
+          buy: cx, unit: "caixa" });
+      }
+    }
+
+    // ---- Acompanhamentos
+    if (isSel("arroz")) {
+      const g = (adultos * num("arrozA") + c * num("arrozC")) * f;
+      if (g > 0) {
+        const pc = ceil(g / pk("pacoteArrozG"));
+        items.push({ id: "arroz", cat: "acomp", emoji: "🍚", name: "Arroz (cru)",
+          main: fmtG(g), detail: plural(pc, "pacote", "pacotes") + " de " + sizeG(pk("pacoteArrozG")),
+          buy: pc, unit: "pacote" });
+      }
+    }
+    if (isSel("farofa")) {
+      const g = pessoas * num("farofa") * f;
+      if (g > 0) {
+        const pc = ceil(g / pk("pacoteFarofaG"));
+        items.push({ id: "farofa", cat: "acomp", emoji: "🥣", name: "Farofa",
+          main: fmtG(g), detail: plural(pc, "pacote", "pacotes") + " de " + sizeG(pk("pacoteFarofaG")),
+          buy: pc, unit: "pacote" });
+      }
+    }
+    if (isSel("vinagrete")) {
+      const g = pessoas * num("vinagrete") * f;
+      if (g > 0) {
+        const kg = ceil1(g / 1000);
+        items.push({ id: "vinagrete", cat: "acomp", emoji: "🍅", name: "Vinagrete",
+          main: fmtG(g), detail: "tomate, cebola e pimentão", buy: kg, unit: "kg" });
+      }
+    }
+    if (isSel("pao")) {
+      const un = ceil(pessoas * num("pao") * f);
+      if (un > 0) items.push({ id: "pao", cat: "acomp", emoji: "🥖", name: "Pão francês",
+        main: plural(un, "unidade", "unidades"), detail: "", buy: un, unit: "unidade" });
+    }
+    if (isSel("maionese")) {
+      const g = pessoas * num("maionese") * f;
+      if (g > 0) {
+        const kg = ceil1(g / 1000);
+        items.push({ id: "maionese", cat: "acomp", emoji: "🥗", name: "Maionese",
+          main: fmtG(g), detail: "pronta ou caseira", buy: kg, unit: "kg" });
+      }
+    }
+
+    // ---- Churrasqueira
+    if (carneKg > 0) {
+      const carvKg = ceil(carneKg * num("carvao"));
+      if (carvKg > 0) {
+        const sacos = ceil(carvKg / pk("sacoCarvaoKg"));
+        items.push({ id: "carvao", cat: "churrasqueira", emoji: "⚫", name: "Carvão",
+          main: nf0.format(carvKg) + " kg", detail: plural(sacos, "saco", "sacos") + " de " + nf1.format(pk("sacoCarvaoKg")) + " kg",
+          buy: sacos, unit: "saco" });
+      }
+      const salG = ceilStep((carneKg / 2) * num("sal"), 50);
+      if (salG > 0) {
+        const pc = ceil(salG / pk("pacoteSalG"));
+        items.push({ id: "sal", cat: "churrasqueira", emoji: "🧂", name: "Sal grosso",
+          main: fmtG(salG), detail: plural(pc, "pacote", "pacotes") + " de " + sizeG(pk("pacoteSalG")),
+          buy: pc, unit: "pacote" });
+      }
+    }
+    {
+      const geloKg = ceil((pessoas / 2) * num("gelo"));
+      if (geloKg > 0) {
+        const sacos = ceil(geloKg / pk("sacoGeloKg"));
+        items.push({ id: "gelo", cat: "churrasqueira", emoji: "🧊", name: "Gelo",
+          main: nf0.format(geloKg) + " kg", detail: plural(sacos, "saco", "sacos") + " de " + nf1.format(pk("sacoGeloKg")) + " kg",
+          buy: sacos, unit: "saco" });
+      }
+    }
+
+    // ---- Descartáveis
+    const copos = ceil(pessoas * num("copos"));
+    if (copos > 0) {
+      const pc = ceil(copos / pk("coposPacote"));
+      items.push({ id: "copos", cat: "descart", emoji: "🥛", name: "Copos",
+        main: plural(copos, "copo", "copos"), detail: plural(pc, "pacote", "pacotes") + " de " + nf0.format(pk("coposPacote")),
+        buy: pc, unit: "pacote" });
+    }
+    const pratos = ceil(pessoas * num("pratos"));
+    if (pratos > 0) {
+      const pc = ceil(pratos / pk("pratosPacote"));
+      items.push({ id: "pratos", cat: "descart", emoji: "🍽️", name: "Pratos",
+        main: plural(pratos, "prato", "pratos"), detail: plural(pc, "pacote", "pacotes") + " de " + nf0.format(pk("pratosPacote")),
+        buy: pc, unit: "pacote" });
+    }
+    const guard = ceil(pessoas / pk("guardanapoCada"));
+    if (guard > 0) items.push({ id: "guardanapo", cat: "descart", emoji: "🧻", name: "Guardanapos",
+      main: plural(guard, "pacote", "pacotes"), detail: "", buy: guard, unit: "pacote" });
+
+    return { items, pessoas, adultos, c, carneKg, bebidasL: bebidasMl / 1000 };
+  }
+
+  /* ---------------- Renderização ---------------- */
+  const $ = (s) => document.querySelector(s);
+  let last = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function renderChips() {
+    const mk = (list, el) => {
+      el.innerHTML = list.map((x) =>
+        `<label class="chip"><input type="checkbox" data-sel="${x.id}"${isSel(x.id) ? " checked" : ""}><span>${x.emoji} ${esc(x.name)}</span></label>`
+      ).join("");
+    };
+    mk(MEATS.concat(CARNE_EXTRAS), $("#chips-carnes"));
+    mk(DRINKS, $("#chips-bebidas"));
+    mk(SIDES, $("#chips-acomp"));
+  }
+
+  function syncInputs() {
+    ["h", "m", "c", "nb"].forEach((k) => {
+      const el = $("#in-" + k);
+      if (document.activeElement !== el) el.value = state[k];
+    });
+    document.querySelectorAll("#fomeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fome === state.fome)));
+    const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + nf0.format(Math.abs(v)) + "%";
+    $("#fomeLeveLbl").textContent = sign(Number(cfg.fomeLeve) || 0);
+    $("#fomeComilaoLbl").textContent = sign(Number(cfg.fomeComilao) || 0);
+    $("#showPrices").checked = !!state.showPrices;
+    $("#kidsFree").checked = !!state.kidsFree;
+  }
+
+  function render() {
+    syncInputs();
+    last = calc();
+    $("#sumPessoas").textContent = nf0.format(last.pessoas);
+    $("#sumCarne").textContent = nf1.format(last.carneKg) + " kg";
+    $("#sumBebida").textContent = nf1.format(ceil1(last.bebidasL)) + " L";
+
+    const out = $("#results");
+    if (last.pessoas === 0) {
+      out.innerHTML = `<div class="card empty"><span class="big">🍖</span>Adicione convidados para montar a lista de compras.</div>`;
+      $("#costCard").classList.add("hidden");
+      return;
+    }
+    out.innerHTML = CATS.map((cat) => {
+      const its = last.items.filter((i) => i.cat === cat.id);
+      if (!its.length) return "";
+      return `<section class="card"><h2>${cat.emoji} ${cat.name}<span class="badge">${plural(its.length, "item", "itens")}</span></h2>
+        <ul class="res-list">${its.map(itemHTML).join("")}</ul></section>`;
+    }).join("");
+    $("#costCard").classList.toggle("hidden", !state.showPrices);
+    updateCosts();
+  }
+
+  function itemHTML(it) {
+    const price = state.prices[it.id] ?? "";
+    const priceRow = state.showPrices
+      ? `<div class="price-row">
+           <label>R$ <input type="text" inputmode="decimal" placeholder="0,00" data-price="${it.id}" value="${esc(price)}" aria-label="Preço de ${esc(it.name)} por ${it.unit}"></label>
+           <span>por ${it.unit}</span>
+           <span class="sub" id="sub-${it.id}"></span>
+         </div>`
+      : "";
+    return `<li class="res-item">
+      <span class="em" aria-hidden="true">${it.emoji}</span>
+      <span class="nm">${esc(it.name)}${it.detail ? `<span class="dt">${esc(it.detail)}</span>` : ""}</span>
+      <span class="qt">${esc(it.main)}</span>
+      ${priceRow}
+    </li>`;
+  }
+
+  function parsePrice(v) {
+    if (v == null) return 0;
+    let s = String(v).trim().replace(/[^\d,.\-]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    const n = parseFloat(s);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function costInfo() {
+    if (!last) return { total: 0, per: null, pagantes: 0 };
+    let total = 0;
+    last.items.forEach((it) => { total += it.buy * parsePrice(state.prices[it.id]); });
+    const pagantes = state.kidsFree ? last.adultos : last.pessoas;
+    return { total, pagantes, per: pagantes > 0 ? total / pagantes : null };
+  }
+
+  function updateCosts() {
+    if (!last || !state.showPrices) return;
+    last.items.forEach((it) => {
+      const el = document.getElementById("sub-" + it.id);
+      if (!el) return;
+      const p = parsePrice(state.prices[it.id]);
+      el.textContent = p > 0 ? brl.format(it.buy * p) : "";
+    });
+    const ci = costInfo();
+    $("#costTotal").textContent = brl.format(ci.total);
+    $("#costPer").textContent = ci.per == null ? "—" : brl.format(ci.per);
+    $("#costPerLbl").textContent = state.kidsFree ? "Por adulto" : "Por pessoa";
+    $("#costHint").textContent = ci.pagantes > 0
+      ? `Dividido entre ${plural(ci.pagantes, "pagante", "pagantes")}${state.kidsFree && last.c > 0 ? " (crianças não pagam)" : ""}.`
+      : "Ninguém para dividir a conta.";
+  }
+
+  /* ---------------- Lista em texto ---------------- */
+  function listText() {
+    if (!last || last.pessoas === 0) return "";
+    const fomeNome = { leve: "Leve", normal: "Normal", comilao: "Comilão" }[state.fome];
+    const lines = [];
+    lines.push("🔥 *LISTA DO CHURRASCO* 🔥");
+    const partes = [];
+    if (state.h) partes.push(plural(state.h, "homem", "homens"));
+    if (state.m) partes.push(plural(state.m, "mulher", "mulheres"));
+    if (state.c) partes.push(plural(state.c, "criança", "crianças"));
+    lines.push(`👥 ${plural(last.pessoas, "pessoa", "pessoas")} (${partes.join(", ")})`);
+    lines.push(`🥩 Carne: ${nf1.format(last.carneKg)} kg · 🍺 Bebidas: ${nf1.format(ceil1(last.bebidasL))} L · 😋 Fome: ${fomeNome}`);
+    CATS.forEach((cat) => {
+      const its = last.items.filter((i) => i.cat === cat.id);
+      if (!its.length) return;
+      lines.push("");
+      lines.push(`${cat.emoji} *${cat.name.toUpperCase()}*`);
+      its.forEach((it) => {
+        lines.push(`${it.emoji} ${it.name}: ${it.main}${it.detail ? " (" + it.detail + ")" : ""}`);
+      });
+    });
+    if (state.showPrices) {
+      const ci = costInfo();
+      if (ci.total > 0) {
+        lines.push("");
+        lines.push(`💰 *Total: ${brl.format(ci.total)}*`);
+        if (ci.per != null) lines.push(`💸 ${state.kidsFree ? "Por adulto" : "Por pessoa"}: ${brl.format(ci.per)}${state.kidsFree && last.c > 0 ? " (crianças não pagam)" : ""}`);
+      }
+    }
+    lines.push("");
+    lines.push("Bom churrasco! 🍻");
+    return lines.join("\n");
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  async function copyList() {
+    const text = listText();
+    if (!text) { toast("Adicione convidados primeiro 🙂"); return; }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("✅ Lista copiada!");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      toast(ok ? "✅ Lista copiada!" : "Não foi possível copiar 😕");
+    }
+  }
+
+  function shareWhatsApp() {
+    const text = listText();
+    if (!text) { toast("Adicione convidados primeiro 🙂"); return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  }
+
+  /* ---------------- Configurações ---------------- */
+  function renderCfg() {
+    $("#cfgForm").innerHTML = CFG_SCHEMA.map((g) => `
+      <section class="card"><h2>${g.group}</h2>
+        ${g.fields.map(([k, label, unit]) => `
+          <div class="cfg-field">
+            <label for="cfg-${k}">${esc(label)}</label>
+            <div class="cfg-input">
+              <input type="number" inputmode="decimal" step="any" id="cfg-${k}" data-cfg="${k}" value="${cfg[k]}"${k.startsWith("fome") ? "" : ' min="0"'}>
+              <span class="u">${unit}</span>
+            </div>
+          </div>`).join("")}
+      </section>`).join("");
+  }
+
+  /* ---------------- Tema e abas ---------------- */
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("#themeBtn").textContent = theme === "dark" ? "☀️" : "🌙";
+    $("#themeBtn").setAttribute("aria-label", theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro");
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#15100d" : "#e8590c");
+  }
+
+  function showTab(t) {
+    document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    $("#view-calc").classList.toggle("hidden", t !== "calc");
+    $("#view-cfg").classList.toggle("hidden", t !== "cfg");
+    if (t === "cfg") renderCfg();
+    window.scrollTo({ top: 0 });
+  }
+
+  /* ---------------- Eventos ---------------- */
+  function setCount(k, v) {
+    v = Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
+    state[k] = v;
+    const adultos = state.h + state.m;
+    if (state.nb > adultos) state.nb = adultos;
+    saveState();
+    render();
+  }
+
+  document.addEventListener("click", (e) => {
+    const step = e.target.closest("[data-step]");
+    if (step) {
+      const k = step.dataset.key;
+      setCount(k, state[k] + Number(step.dataset.step));
+      if (k === "nb" && Number(step.dataset.step) > 0 && state.nb >= state.h + state.m && state.h + state.m > 0) {
+        // já está no máximo
+      }
+      return;
+    }
+    const fome = e.target.closest("[data-fome]");
+    if (fome) { state.fome = fome.dataset.fome; saveState(); render(); return; }
+    const tab = e.target.closest("[data-tab]");
+    if (tab) { showTab(tab.dataset.tab); return; }
+  });
+
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.dataset.count) {
+      if (t.value === "") return;               // deixa a pessoa apagar e digitar
+      setCount(t.dataset.count, t.value);
+      return;
+    }
+    if (t.dataset.price) {
+      state.prices[t.dataset.price] = t.value;
+      saveState();
+      updateCosts();                            // não re-renderiza (mantém o foco)
+      return;
+    }
+    if (t.dataset.cfg) {
+      const k = t.dataset.cfg;
+      if (t.value === "") return;
+      const v = parseFloat(String(t.value).replace(",", "."));
+      if (!Number.isFinite(v)) return;
+      if (POSITIVE_ONLY.includes(k) && v <= 0) return;
+      cfg[k] = k.startsWith("fome") ? v : Math.max(0, v);
+      saveCfg();
+      render();
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.sel) {
+      const id = t.dataset.sel;
+      state.sel = state.sel.filter((x) => x !== id);
+      if (t.checked) state.sel.push(id);
+      saveState(); render(); return;
+    }
+    if (t.dataset.count) {
+      setCount(t.dataset.count, t.value);         // ao sair do campo vazio, volta a 0
+      $("#in-" + t.dataset.count).value = state[t.dataset.count];
+      return;
+    }
+    if (t.dataset.cfg) {                          // ao sair do campo, corrige valores inválidos
+      const k = t.dataset.cfg;
+      const v = parseFloat(String(t.value).replace(",", "."));
+      if (!Number.isFinite(v) || (POSITIVE_ONLY.includes(k) && v <= 0)) t.value = cfg[k];
+      return;
+    }
+    if (t.id === "showPrices") { state.showPrices = t.checked; saveState(); render(); return; }
+    if (t.id === "kidsFree") { state.kidsFree = t.checked; saveState(); updateCosts(); return; }
+  });
+
+  // Seleciona o conteúdo ao tocar no campo numérico (facilita digitar no celular)
+  document.addEventListener("focusin", (e) => {
+    const t = e.target;
+    if (t.matches && t.matches("[data-count], [data-cfg], [data-price]")) setTimeout(() => { try { t.select(); } catch (err) {} }, 0);
+  });
+
+  $("#copyBtn").addEventListener("click", copyList);
+  $("#waBtn").addEventListener("click", shareWhatsApp);
+  $("#themeBtn").addEventListener("click", () => { theme = theme === "dark" ? "light" : "dark"; LS.set("churras.theme", theme); applyTheme(); });
+  $("#backCalc").addEventListener("click", () => showTab("calc"));
+  $("#resetCfg").addEventListener("click", () => {
+    if (!confirm("Restaurar todas as quantidades para os valores padrão?")) return;
+    cfg = Object.assign({}, DEFAULT_CFG);
+    saveCfg();
+    renderCfg();
+    render();
+    toast("↺ Padrões restaurados");
+  });
+
+  /* ---------------- Início ---------------- */
+  applyTheme();
+  renderChips();
+  render();
+})();
+</script>
+</body>
+</html>
